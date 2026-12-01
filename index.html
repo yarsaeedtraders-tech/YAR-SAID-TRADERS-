@@ -46,7 +46,105 @@ $('updatePasswordBtn').onclick=async()=>{const password=$('newPassword').value;i
 $('forgotBtn').onclick=async()=>{const email=$('email').value.trim();if(!email){msg('authMsg','Enter your email first.',false);return}const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin});msg('authMsg',error?'Reset email was not sent: '+error.message:'If this email exists, a password reset link has been sent.',!error)};
 $('logoutBtn').onclick=async()=>{await db.auth.signOut();location.reload()};
 function addColumnFilters(){document.querySelectorAll('.tablewrap table').forEach(table=>{const head=table.tHead?.rows?.[0];if(!head)return;table.querySelectorAll('.column-filter-row').forEach(r=>r.remove());[...head.cells].forEach((th,i)=>{if(th.querySelector('.header-filter-button'))return;th.classList.add('filterable-head');const btn=document.createElement('button');btn.type='button';btn.className='header-filter-button';btn.title='Filter this column';btn.setAttribute('aria-label',(th.textContent.trim()||'Column')+' Filter');btn.textContent='▼';const pop=document.createElement('div');pop.className='header-filter-pop hidden';const input=document.createElement('input');input.type='search';input.placeholder='Search / Filter';input.setAttribute('aria-label','Search this column');const clear=document.createElement('button');clear.type='button';clear.className='header-filter-clear';clear.textContent='Clear';pop.append(input,clear);btn.addEventListener('click',e=>{e.stopPropagation();table.querySelectorAll('.header-filter-pop').forEach(x=>{if(x!==pop)x.classList.add('hidden')});pop.classList.toggle('hidden');if(!pop.classList.contains('hidden'))input.focus()});const apply=()=>{const filters=[...head.cells].map(h=>h.querySelector('.header-filter-pop input')?.value.trim().toLocaleLowerCase()||'');[...(table.tBodies[0]?.rows||[])].forEach(tr=>{const ok=filters.every((term,j)=>!term||((tr.cells[j]?.innerText||tr.cells[j]?.textContent||'').toLocaleLowerCase().includes(term)));tr.hidden=!ok})};input.addEventListener('input',apply);clear.addEventListener('click',()=>{input.value='';apply();pop.classList.add('hidden')});pop.addEventListener('click',e=>e.stopPropagation());th.append(btn,pop)})})}document.addEventListener('click',()=>document.querySelectorAll('.header-filter-pop').forEach(p=>p.classList.add('hidden')));
-function openPrintableLedger(hostId,title){const host=document.getElementById(hostId),source=host?.querySelector('table');if(!source){alert('No account records found.');return}const table=source.cloneNode(true);table.querySelectorAll('input').forEach(el=>{const span=document.createElement('span');span.textContent=el.value||'—';el.replaceWith(span)});table.querySelectorAll('button,.column-filter-row').forEach(el=>el.remove());const balance=host.querySelector('p')?.innerText||'';const w=window.open('','_blank');if(!w){alert('Please allow pop-ups.');return}w.document.write(`<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#182230;margin:28px}h1{text-align:center;color:#142744}h2{border-bottom:2px solid #142744;padding-bottom:10px}.summary{font-size:18px;font-weight:bold;margin:18px 0}table{width:100%;border-collapse:collapse;min-width:0}th,td{border:1px solid #9aa6b2;padding:9px;text-align:right;font-size:12px}th{background:#edf2f8}.print{text-align:left;margin:15px 0}button{padding:10px 18px;background:#142744;color:white;border:0;border-radius:6px}@media print{.print{display:none}body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body><h1>YAR SAID TRADERS</h1><h2>${esc(title)}</h2><div class="summary">${esc(balance)}</div><div class="print"><button onclick="window.print()">Print / Save PDF</button></div>${table.outerHTML}</body></html>`);w.document.close()}
+function openPrintableLedger(hostId,title){const host=document.getElementById(hostId),source=host?.querySelector('table');if(!source){alert('No account records found.');return}const table=source.cloneNode(true);table.querySelectorAll('input').forEach(el=>{const span=document.createElement('span');span.textContent=el.value||'—';el.replaceWith(span)});table.querySelectorAll('button,.column-filter-row').forEach(el=>el.remove());const balance=host.querySelector('p')?.innerText||'';const w=window.open('','_blank');if(!w){alert('Please allow pop-ups.');return}w.document.write(`<!doctype html><html lang="en" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#182230;margin:28px}h1{text-align:center;color:#142744}h2{border-bottom:2px solid #142744;padding-bottom:10px}.summary{font-size:18px;font-weight:bold;margin:18px 0}table{width:100%;border-collapse:collapse;min-width:0}th,td{border:1px solid #9aa6b2;padding:9px;text-align:right;font-size:12px}th{background:#edf2f8}.print{text-align:left;margin:15px 0}button{padding:10px 18px;background:#142744;color:white;border:0;border-radius:6px}@media print{.print{display:none}body{margin:10mm}tr{page-break-inside:avoid}}</style></head><body><h1>YAR SAID TRADERS</h1><h2>${esc(title)}</h2><div class="summary">${esc(balance)}</div><div class="print"><button onclick="window.print()">Print / Save PDF</button></div>${table.outerHTML}
+<style id="excel-workbook-style">
+body.workbook-open> #app>nav{display:none!important}
+.page.workbook-fullscreen{display:block!important;position:fixed!important;inset:0!important;z-index:8000!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow:auto!important;margin:0!important;padding:12px!important;background:#f7f9fc!important;border:0!important;border-radius:0!important}
+.workbook-ribbon{position:sticky;top:-12px;z-index:50;background:#f1f4f8;border:1px solid #c7d0dc;border-radius:9px;padding:8px;margin:0 0 12px;box-shadow:0 2px 5px #14274418}
+.workbook-ribbon .wb-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+.workbook-ribbon .wb-brand{font-weight:800;color:#142744;margin-right:8px}
+.workbook-ribbon button{border:1px solid #c5cfdb;background:#fff;color:#182230;border-radius:5px;padding:7px 10px;font-size:12px;min-height:34px}
+.workbook-ribbon button:active{background:#dce8ff}
+.workbook-ribbon .wb-primary{background:#176b43;color:white;border-color:#176b43}
+.workbook-ribbon input{min-width:120px;max-width:220px;padding:8px;border:1px solid #c5cfdb;border-radius:5px}
+.workbook-ribbon .wb-tabs{display:flex;gap:5px;border-bottom:1px solid #cbd5e1;padding-bottom:6px;margin-bottom:7px}
+.workbook-ribbon .wb-tabs span{font-size:11px;font-weight:700;color:#36506f;padding:3px 8px}
+.workbook-ribbon .wb-help{font-size:11px;color:#667085;margin-left:auto}
+.ledger-fullscreen .workbook-ribbon{position:sticky;top:-14px}
+.workbook-cell-selected{outline:2px solid #2471d0!important;outline-offset:-2px}
+@media(max-width:600px){.page.workbook-fullscreen{padding:7px!important}.workbook-ribbon{padding:6px}.workbook-ribbon button{padding:6px 8px;font-size:11px}.workbook-ribbon input{max-width:145px;min-width:95px}}
+@media print{.workbook-ribbon{display:none!important}.page.workbook-fullscreen{position:static!important;overflow:visible!important;height:auto!important;max-height:none!important}}
+</style>
+<script id="excel-workbook-tools">
+(function(){
+ const $=id=>document.getElementById(id);
+ let activeRoot=null, selectedCell=null, sortState={};
+ function visibleTable(root){return root?.querySelector('table');}
+ function csvExport(root){
+   const table=visibleTable(root); if(!table){alert('اس شیٹ میں ابھی کوئی ٹیبل موجود نہیں۔');return}
+   const rows=[...table.querySelectorAll('tr')].map(tr=>[...tr.children].map(cell=>'"'+String(cell.innerText||'').replace(/"/g,'""').replace(/\s+/g,' ').trim()+'"').join(','));
+   const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(root.id||'sheet')+'_YAR_SAID_TRADERS.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function addRibbon(root,isLedger){
+   if(!root||root.querySelector(':scope > .workbook-ribbon'))return;
+   const ribbon=document.createElement('div');ribbon.className='workbook-ribbon';
+   ribbon.innerHTML='<div class="wb-tabs"><span>FILE</span><span>HOME</span><span>INSERT</span><span>DATA</span><span>VIEW</span></div><div class="wb-top"><span class="wb-brand">YAR SAID TRADERS · WORKSHEET</span><button type="button" data-wb="back" class="wb-primary">← Back</button><button type="button" data-wb="add">+ Add Rows</button><button type="button" data-wb="bold"><b>B</b></button><button type="button" data-wb="smaller">A−</button><button type="button" data-wb="larger">A+</button><button type="button" data-wb="print">Print</button><button type="button" data-wb="csv">Export CSV</button><input type="search" data-wb-search placeholder="Find in sheet…"><span class="wb-help">Select a cell to format · Search filters rows</span></div>';
+   root.insertBefore(ribbon,root.firstChild);
+   ribbon.addEventListener('click',e=>{
+     const b=e.target.closest('button[data-wb]');if(!b)return;
+     const action=b.dataset.wb;
+     if(action==='back'){
+       if(isLedger){root.classList.remove('ledger-fullscreen');root.innerHTML='';document.body.classList.remove('ledger-open');}
+       else{document.body.classList.remove('workbook-open');root.classList.remove('workbook-fullscreen');const dash=document.querySelector('nav [data-page="dashboard"]');dash?.click();}
+     }
+     if(action==='print')window.print();
+     if(action==='csv')csvExport(root);
+     if(action==='add'){
+       const tool=[...root.querySelectorAll('button')].find(x=>/^\+ Add Rows$|^\+ Add Tariff Rows$|^Add Row$|^Add New Row$/.test(x.textContent.trim()));
+       if(tool)tool.click();else alert('اس شیٹ میں Add Rows کا بٹن موجود نہیں۔');
+     }
+     if(action==='bold'&&selectedCell&&root.contains(selectedCell)){selectedCell.style.fontWeight=selectedCell.style.fontWeight==='bold'?'':'bold'}
+     if(action==='larger'&&selectedCell){selectedCell.style.fontSize=(parseFloat(getComputedStyle(selectedCell).fontSize)+1)+'px'}
+     if(action==='smaller'&&selectedCell){selectedCell.style.fontSize=Math.max(9,parseFloat(getComputedStyle(selectedCell).fontSize)-1)+'px'}
+   });
+   ribbon.querySelector('[data-wb-search]').addEventListener('input',e=>{
+     const q=e.target.value.trim().toLocaleLowerCase();
+     root.querySelectorAll('table tbody tr').forEach(tr=>{tr.style.display=!q||tr.innerText.toLocaleLowerCase().includes(q)?'':'none'});
+   });
+   root.addEventListener('click',e=>{
+     const cell=e.target.closest('td');if(!cell||!root.contains(cell))return;
+     root.querySelectorAll('.workbook-cell-selected').forEach(x=>x.classList.remove('workbook-cell-selected'));
+     selectedCell=cell;cell.classList.add('workbook-cell-selected');
+   });
+   root.querySelectorAll('table thead th').forEach((th,index)=>{
+     th.title='Click to sort this column';
+     th.style.cursor='pointer';
+     th.addEventListener('click',()=>{
+       const table=th.closest('table'),tbody=table?.tBodies?.[0];if(!tbody)return;
+       const key=(root.id||'ledger')+':'+index,asc=sortState[key]!==true;sortState[key]=asc;
+       [...tbody.rows].sort((a,b)=>{
+         const av=(a.cells[index]?.innerText||'').trim(),bv=(b.cells[index]?.innerText||'').trim();
+         const an=Number(av.replace(/[^0-9.-]/g,'')),bn=Number(bv.replace(/[^0-9.-]/g,''));
+         const numeric=av!==''&&bv!==''&&Number.isFinite(an)&&Number.isFinite(bn)&&/[0-9]/.test(av)&&/[0-9]/.test(bv);
+         const cmp=numeric?an-bn:av.localeCompare(bv,undefined,{numeric:true,sensitivity:'base'});
+         return asc?cmp:-cmp;
+       }).forEach(row=>tbody.appendChild(row));
+     });
+   });
+ }
+ function activatePage(id){
+   document.querySelectorAll('.page').forEach(p=>{
+     const on=p.id===id&&id!=='dashboard';
+     p.classList.toggle('workbook-fullscreen',on);
+     if(on)addRibbon(p,false);
+   });
+   document.body.classList.toggle('workbook-open',id!=='dashboard');
+   activeRoot=document.getElementById(id);
+   window.scrollTo(0,0);
+ }
+ document.querySelectorAll('nav [data-page]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>activatePage(b.dataset.page),0)));
+ const observer=new MutationObserver(()=>{
+   document.querySelectorAll('.ledger-fullscreen').forEach(host=>addRibbon(host,true));
+ });
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+ document.addEventListener('DOMContentLoaded',()=>{
+   document.querySelectorAll('.ledger-fullscreen').forEach(host=>addRibbon(host,true));
+ });
+})();
+</script>
+
+</body></html>`);w.document.close()}
 async function loadAll(){const [pa,it,sa,pu,py,st,adj,ts,tl]=await Promise.all([db.from('parties').select('*').order('name'),db.from('items').select('*').order('name'),db.from('sales').select('*').order('sale_date',{ascending:false}),db.from('purchases').select('*').order('purchase_date',{ascending:false}),db.from('payments').select('*').order('payment_date',{ascending:false}),db.from('stock_balances').select('*'),db.from('stock_adjustments').select('*').order('adjustment_date',{ascending:false}),db.from('tariff_sheets').select('*').order('tariff_date',{ascending:false}),db.from('tariff_lines').select('*').order('serial_no')]);for(const [x,n] of [[pa,'Accounts'],[it,'Items'],[sa,'Sales'],[pu,'Purchases'],[py,'Payment'],[st,'Stock'],[adj,'Opening Stock Adjustment'],[ts,'Tariff'],[tl,'Tariff Items']])if(x.error){alert(n+' could not load: '+x.error.message);return}parties=pa.data;items=it.data;sales=sa.data;purchases=pu.data;payments=py.data;stocks=st.data;stockAdjustments=adj.data;tariffSheets=ts.data;tariffLines=tl.data;render();renderTariffList()}
 async function getParty(name,type){let p=parties.find(x=>x.name.toLowerCase()===name.toLowerCase()&&(x.party_type===type||x.party_type==='both'));if(p)return p;const {data,error}=await db.from('parties').insert({user_id:user.id,name,party_type:type}).select().single();if(error)throw error;parties.push(data);return data}
 async function getItem(name,company){let i=items.find(x=>x.name.toLowerCase()===name.toLowerCase()&&(x.company_name||'')===(company||''));if(i)return i;const {data,error}=await db.from('items').insert({user_id:user.id,name,company_name:company||'',unit:'bale'}).select().single();if(error)throw error;items.push(data);return data}
