@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "YAR SAID TRADERS",
+  "short_name": "YAR TRADERS",
+  "description": "YAR SAID TRADERS business ledger and stock app",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3f6fb",
+  "theme_color": "#142744",
+  "icons": [
+    { "src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
