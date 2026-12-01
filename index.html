@@ -287,19 +287,18 @@ function addLedgerDraft(host){
  <td><input data-f="weight" type="number" min="0" step=".01" placeholder="KG" style="width:75px"></td>
  <td><input data-f="rate" type="number" min="0" step=".01" placeholder="Rate" style="width:85px"></td>
  <td><span data-f="total">0.00</span></td>
- <td><input data-f="amount" type="number" min="0" step=".01" placeholder="Payment" style="width:95px;display:none"></td>
+ <td><input data-f="amount" type="number" min="0" step=".01" placeholder="Receipt / Payment" style="width:110px"></td>
  <td>—</td>
  <td><button type="button" class="primary" data-save-row>Save</button> <button type="button" data-cancel-row>Cancel</button></td>`;
  tbody.appendChild(tr);
  const field=f=>tr.querySelector('[data-f="'+f+'"]');
  const kind=field('kind');
  const goodsFields=['qty','company','weight','rate'];
- const updateMode=()=>{const goods=kind.value==='goods';goodsFields.forEach(f=>field(f).closest('td').style.visibility=goods?'visible':'hidden');field('total').closest('td').style.visibility=goods?'visible':'hidden';field('amount').style.display=goods?'none':'inline-block';field('desc').placeholder=goods?'Item / Description':'Payment description'};
+ const updateMode=()=>{const goods=kind.value==='goods';goodsFields.forEach(f=>field(f).closest('td').style.visibility=goods?'visible':'hidden');field('total').closest('td').style.visibility=goods?'visible':'hidden';field('amount').style.display='inline-block';field('amount').placeholder=isC?'Receipt':'Payment';field('desc').placeholder=goods?'Item / Description':'Payment description'};
  kind.onchange=updateMode;updateMode();
  const calc=()=>{field('total').textContent=((Number(field('qty').value)||0)*(Number(field('rate').value)||0)).toFixed(2)};
  field('qty').oninput=calc;field('rate').oninput=calc;
  field('desc').focus();
- field('cancel-row');
  tr.querySelector('[data-cancel-row]').onclick=()=>{tr.remove();if(!tbody.rows.length)tbody.innerHTML='<tr><td colspan="10">No entries yet</td></tr>'};
  tr.querySelector('[data-save-row]').onclick=async()=>{
   const button=tr.querySelector('[data-save-row]');button.disabled=true;
@@ -312,6 +311,9 @@ function addLedgerDraft(host){
     const payload={user_id:user.id,item_id:item.id,item_description:desc,company_name:company,quantity:qty,weight_kg:weight,rate};
     payload[isC?'customer_id':'supplier_id']=party.id;payload[isC?'sale_date':'purchase_date']=date;
     const result=await db.from(isC?'sales':'purchases').insert(payload);if(result.error)throw result.error;
+    const amount=Number(field('amount').value||0);
+    if(!Number.isFinite(amount)||amount<0)throw Error('Enter a valid receipt/payment amount.');
+    if(amount>0){const pay=await db.from('payments').insert({user_id:user.id,party_id:party.id,payment_date:date,direction:isC?'received':'paid',amount,method:'Cash',notes:desc||'Receipt / Payment'});if(pay.error)throw pay.error}
    }else{
     const amount=Number(field('amount').value);
     if(!Number.isFinite(amount)||amount<=0)throw Error('Enter a valid payment amount.');
