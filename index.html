@@ -272,7 +272,15 @@ tr.querySelector('[data-cancel-draft]').onclick=()=>tr.remove();tr.querySelector
  }catch(e){alert('Row was not saved: '+(e.message||e))}};
 }
 function addChequeDraft(){const tb=$('chequeRows');if(!tb)return;const empty=tb.querySelector('tr td[colspan]');if(empty)empty.remove();const tr=document.createElement('tr');tr.dataset.draftRow='cheque';const fields=[['text','Serial','serial'],['date','Date','date'],['number','Amount','amount'],['text','Bank','bank'],['text','Cheque Number','number'],['date','Bounce Date','bounce'],['text','Payee','party'],['text','Given To','given']];let html=fields.map(([t,p,f])=>rowCell(draftInput(t,p,f,f==='date'?`value="${today()}"`:''))).join('');html+=rowCell('<select data-f="type"><option value="customer">Customer</option><option value="supplier">Supplier</option></select>');html+=rowCell('<select data-f="status"><option>Pending</option><option>Clear</option><option>Return/Bounce</option></select>');html+=rowCell('<button type="button" class="primary" data-save-draft>Save Row</button> <button type="button" data-cancel-draft>Cancel</button>');tr.innerHTML=html;tb.prepend(tr);tr.querySelector('[data-cancel-draft]').onclick=()=>tr.remove();tr.querySelector('[data-save-draft]').onclick=async()=>{const v=f=>tr.querySelector(`[data-f="${f}"]`)?.value?.trim()||'';try{const type=v('type'),amount=Number(v('amount')),name=v('party');if(!name||amount<=0)throw Error('Enter a payee and a valid amount.');const party=await getParty(name,type);let paymentId=null;if(v('status')==='Clear'){const pay=await db.from('payments').insert({user_id:user.id,party_id:party.id,payment_date:v('date')||today(),direction:type==='customer'?'received':'paid',amount,method:'Cheque',reference_no:v('number'),notes:type==='customer'?'Cheque Credit':'Cheque Payment'}).select().single();if(pay.error)throw pay.error;paymentId=pay.data.id}const result=await db.from('cheque_entries').insert({user_id:user.id,serial_no:v('serial')||String(Math.max(0,...cheques.map(c=>Number(c.serial_no)||0))+1),cheque_date:v('date')||today(),amount,bank:v('bank'),cheque_no:v('number'),bounce_date:v('bounce')||null,receiver_name:name,given_to:v('given'),status:v('status'),party_id:party.id,payment_id:paymentId});if(result.error)throw result.error;const pending=[...tb.querySelectorAll('[data-draft-row="cheque"]')].filter(r=>r!==tr);pending.forEach(r=>r.remove());await loadAll();const freshTb=$('chequeRows');pending.reverse().forEach(r=>freshTb?.prepend(r))}catch(e){alert('Cheque was not saved: '+(e.message||e))}}}
-function addLedgerDraft(host){
+function addLedgerDraft(host, skipCountPrompt=false){
+ if(!skipCountPrompt){
+  const raw=window.prompt('How many blank account rows do you want? Enter 1 to 20.','10');
+  if(raw===null)return;
+  const count=Number(raw);
+  if(!Number.isInteger(count)||count<1||count>20){alert('Please enter a whole number from 1 to 20.');return}
+  for(let i=0;i<count;i++)addLedgerDraft(host,true);
+  return;
+ }
  const isC=host.id==='customerLedger',type=isC?'customer':'supplier';
  const party=parties.find(p=>p.id===selected[type]);
  if(!party){alert('Please open an account first.');return}
@@ -320,7 +328,15 @@ function addLedgerDraft(host){
     const result=await db.from('payments').insert({user_id:user.id,party_id:party.id,payment_date:date,direction:isC?'received':'paid',amount,method:'Cash',notes:desc});
     if(result.error)throw result.error;
    }
+   const pendingDrafts=[...tbody.querySelectorAll('.ledger-inline-draft')].filter(r=>r!==tr).map(r=>Object.fromEntries([...r.querySelectorAll('input[data-f],select[data-f],textarea[data-f]')].map(el=>[el.dataset.f,el.value])));
    await loadAll();openLedgerFullScreen(type,party.id);
+   const refreshedHost=$(isC?'customerLedger':'supplierLedger');
+   pendingDrafts.forEach(snapshot=>{
+    window.addLedgerDraft(refreshedHost,true);
+    const draft=refreshedHost.querySelector('.ledger-inline-draft:last-child');
+    if(!draft)return;
+    Object.entries(snapshot).forEach(([key,value])=>{const el=draft.querySelector('[data-f="'+key+'"]');if(el){el.value=value;el.dispatchEvent(new Event(key==='kind'?'change':'input',{bubbles:true}))}});
+   });
   }catch(e){button.disabled=false;alert('Row was not saved: '+(e.message||e))}
  };
 }
