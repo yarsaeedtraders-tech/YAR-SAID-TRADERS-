@@ -6,7 +6,7 @@
   "scripts": {
     "android:prepare": "cap add android",
     "android:sync": "cap sync android",
-    "desktop:build": "electron-builder --win nsis --x64"
+    "desktop:build": "electron-builder --win nsis --x64 --publish never"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -27,9 +27,7 @@
       "desktop/**/*"
     ],
     "win": {
-      "target": [
-        "nsis"
-      ],
+      "target": ["nsis"],
       "artifactName": "YAR-SAID-TRADERS-Setup-${version}.${ext}"
     },
     "nsis": {
