@@ -1,0 +1,42 @@
+{
+  "name": "yar-said-traders",
+  "version": "1.0.0",
+  "private": true,
+  "description": "YAR SAID TRADERS cross-platform app wrappers",
+  "scripts": {
+    "android:prepare": "cap add android",
+    "android:sync": "cap sync android",
+    "desktop:build": "electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3",
+    "electron": "^36.4.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.yarsaeedtraders.app",
+    "productName": "YAR SAID TRADERS",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "YAR-SAID-TRADERS-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
