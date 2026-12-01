@@ -276,25 +276,37 @@ function addLedgerDraft(host){
  const isC=host.id==='customerLedger',type=isC?'customer':'supplier';
  const party=parties.find(p=>p.id===selected[type]);
  if(!party){alert('Please open an account first.');return}
- const editor=document.createElement('div');editor.className='ledger-entry-editor';
- editor.innerHTML=`<h4>Add Row — ${esc(party.name)}</h4>
- <div class="formgrid"><label>Entry Type<select data-f="kind"><option value="goods">Goods / مال</option><option value="payment">Payment / ادائیگی</option></select></label><label>Date<input data-f="date" type="date" value="${today()}"></label></div>
- <div data-section="goods"><div class="formgrid"><label>Item / مال کی تفصیل<input data-f="desc" placeholder="Item name"></label><label>Bales / Quantity<input data-f="qty" type="number" min="1" step="1" placeholder="Quantity"></label><label>Company<input data-f="company" placeholder="Company"></label><label>KG<input data-f="weight" type="number" min="0" step="0.01" placeholder="Weight"></label><label>Rate<input data-f="rate" type="number" min="0" step="0.01" placeholder="Rate"></label><label>Total Amount<input data-f="total" readonly placeholder="Auto calculated"></label></div><p class="muted">${isC?'Customer کو دیا گیا مال Sales / Delivery Sheet میں جائے گا اور Stock کم ہوگا۔':'Supplier سے آیا مال Purchase Sheet میں جائے گا اور Stock بڑھے گا۔'}</p></div>
- <div data-section="payment" class="hidden"><div class="formgrid"><label>Amount / رقم<input data-f="amount" type="number" min="0.01" step="0.01" placeholder="Amount"></label><label>Method / طریقہ<input data-f="method" placeholder="Cash, Bank, Cheque"></label><label>Description<input data-f="notes" placeholder="Optional note"></label></div><p class="muted">${isC?'یہ رقم کسٹمر کی وصولی میں درج ہوگی۔':'یہ رقم سپلائر کو ادائیگی میں درج ہوگی۔'}</p></div>
- <div class="editor-actions"><button type="button" class="primary" data-save-row>Save Row</button><button type="button" data-cancel-row>Cancel</button></div>`;
- const addButton=host.querySelector('#addLedgerRow');if(host.querySelector('.ledger-entry-editor')){alert('پہلی نئی قطار مکمل کریں یا Cancel کریں۔');return}addButton.insertAdjacentElement('afterend',editor);
- const field=f=>editor.querySelector(`[data-f="${f}"]`);
- const kind=field('kind'),goods=editor.querySelector('[data-section="goods"]'),payment=editor.querySelector('[data-section="payment"]');
- kind.onchange=()=>{goods.classList.toggle('hidden',kind.value!=='goods');payment.classList.toggle('hidden',kind.value!=='payment')};
- const calc=()=>{field('total').value=String((Number(field('qty').value)||0)*(Number(field('rate').value)||0))};
+ const table=host.querySelector('.ledger-table'),tbody=table?.tBodies?.[0];
+ if(!tbody){alert('Account sheet is not ready.');return}
+ const empty=tbody.querySelector('tr td[colspan]');if(empty)empty.parentElement.remove();
+ const tr=document.createElement('tr');tr.className='ledger-inline-draft';
+ tr.innerHTML=`<td><input data-f="date" type="date" value="${today()}" style="min-width:125px"></td>
+ <td><select data-f="kind" style="max-width:100px"><option value="goods">Goods</option><option value="payment">Payment</option></select><input data-f="desc" placeholder="Description / Item" style="min-width:145px"></td>
+ <td><input data-f="qty" type="number" min="0" step="1" placeholder="Qty" style="width:75px"></td>
+ <td><input data-f="company" placeholder="Company" style="width:110px"></td>
+ <td><input data-f="weight" type="number" min="0" step=".01" placeholder="KG" style="width:75px"></td>
+ <td><input data-f="rate" type="number" min="0" step=".01" placeholder="Rate" style="width:85px"></td>
+ <td><span data-f="total">0.00</span></td>
+ <td><input data-f="amount" type="number" min="0" step=".01" placeholder="Payment" style="width:95px;display:none"></td>
+ <td>—</td>
+ <td><button type="button" class="primary" data-save-row>Save</button> <button type="button" data-cancel-row>Cancel</button></td>`;
+ tbody.appendChild(tr);
+ const field=f=>tr.querySelector('[data-f="'+f+'"]');
+ const kind=field('kind');
+ const goodsFields=['qty','company','weight','rate'];
+ const updateMode=()=>{const goods=kind.value==='goods';goodsFields.forEach(f=>field(f).closest('td').style.visibility=goods?'visible':'hidden');field('total').closest('td').style.visibility=goods?'visible':'hidden';field('amount').style.display=goods?'none':'inline-block';field('desc').placeholder=goods?'Item / Description':'Payment description'};
+ kind.onchange=updateMode;updateMode();
+ const calc=()=>{field('total').textContent=((Number(field('qty').value)||0)*(Number(field('rate').value)||0)).toFixed(2)};
  field('qty').oninput=calc;field('rate').oninput=calc;
- editor.querySelector('[data-cancel-row]').onclick=()=>editor.remove();
- editor.querySelector('[data-save-row]').onclick=async()=>{
-  const button=editor.querySelector('[data-save-row]');button.disabled=true;
+ field('desc').focus();
+ field('cancel-row');
+ tr.querySelector('[data-cancel-row]').onclick=()=>{tr.remove();if(!tbody.rows.length)tbody.innerHTML='<tr><td colspan="10">No entries yet</td></tr>'};
+ tr.querySelector('[data-save-row]').onclick=async()=>{
+  const button=tr.querySelector('[data-save-row]');button.disabled=true;
   try{
-   const date=field('date').value||today();
+   const date=field('date').value||today(),desc=field('desc').value.trim();
    if(kind.value==='goods'){
-    const desc=field('desc').value.trim(),company=field('company').value.trim(),qty=Number(field('qty').value),rate=Number(field('rate').value||0),weight=Number(field('weight').value||0);
+    const qty=Number(field('qty').value),rate=Number(field('rate').value||0),weight=Number(field('weight').value||0),company=field('company').value.trim();
     if(!desc||!Number.isFinite(qty)||qty<=0||!Number.isFinite(rate)||rate<0)throw Error('Enter item name, quantity and a valid rate.');
     const item=await getItem(desc,company);
     const payload={user_id:user.id,item_id:item.id,item_description:desc,company_name:company,quantity:qty,weight_kg:weight,rate};
@@ -303,10 +315,10 @@ function addLedgerDraft(host){
    }else{
     const amount=Number(field('amount').value);
     if(!Number.isFinite(amount)||amount<=0)throw Error('Enter a valid payment amount.');
-    const result=await db.from('payments').insert({user_id:user.id,party_id:party.id,payment_date:date,direction:isC?'received':'paid',amount,method:field('method').value.trim(),notes:field('notes').value.trim()});
+    const result=await db.from('payments').insert({user_id:user.id,party_id:party.id,payment_date:date,direction:isC?'received':'paid',amount,method:'Cash',notes:desc});
     if(result.error)throw result.error;
    }
-   const pending=[...host.querySelectorAll('.ledger-entry-editor')].filter(node=>node!==editor);pending.forEach(node=>node.remove());editor.remove();await loadAll();openLedgerFullScreen(type,party.id);const refreshedHost=$(isC?'customerLedger':'supplierLedger'),addBtn=refreshedHost?.querySelector('#addLedgerRow');pending.reverse().forEach(node=>addBtn?.insertAdjacentElement('afterend',node));
+   await loadAll();openLedgerFullScreen(type,party.id);
   }catch(e){button.disabled=false;alert('Row was not saved: '+(e.message||e))}
  };
 }
