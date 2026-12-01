@@ -15,7 +15,8 @@
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
     "electron": "^36.4.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "typescript": "^5.8.3"
   },
   "build": {
     "appId": "com.yarsaeedtraders.app",
@@ -27,7 +28,9 @@
       "desktop/**/*"
     ],
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "artifactName": "YAR-SAID-TRADERS-Setup-${version}.${ext}"
     },
     "nsis": {
