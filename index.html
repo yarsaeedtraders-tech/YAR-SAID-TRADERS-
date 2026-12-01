@@ -77,7 +77,7 @@ body.workbook-open> #app>nav{display:none!important}
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(root.id||'sheet')+'_YAR_SAID_TRADERS.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  function addRibbon(root,isLedger){
-   if(!root||root.querySelector(':scope > .workbook-ribbon'))return;
+   if(!root||root.querySelector('.workbook-ribbon'))return;
    const ribbon=document.createElement('div');ribbon.className='workbook-ribbon';
    ribbon.innerHTML='<div class="wb-tabs"><span>FILE</span><span>HOME</span><span>INSERT</span><span>DATA</span><span>VIEW</span></div><div class="wb-top"><span class="wb-brand">YAR SAID TRADERS · WORKSHEET</span><button type="button" data-wb="back" class="wb-primary">← Back</button><button type="button" data-wb="add">+ Add Rows</button><button type="button" data-wb="bold"><b>B</b></button><button type="button" data-wb="smaller">A−</button><button type="button" data-wb="larger">A+</button><button type="button" data-wb="print">Print</button><button type="button" data-wb="csv">Export CSV</button><input type="search" data-wb-search placeholder="Find in sheet…"><span class="wb-help">Select a cell to format · Search filters rows</span></div>';
    root.insertBefore(ribbon,root.firstChild);
