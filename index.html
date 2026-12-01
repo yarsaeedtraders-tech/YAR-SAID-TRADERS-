@@ -315,12 +315,18 @@ function addPartyListRow(type){
  row.querySelector('[data-party-cancel]').onclick=()=>row.remove();
  row.querySelector('[data-party-save]').onclick=async()=>{const name=row.querySelector('[data-party-name]').value.trim();if(!name){alert('Enter a name.');return}try{const party=await getParty(name,type);selected[type]=party.id;await loadAll();renderAccounts(type);renderLedger(type,party.id)}catch(e){alert('Account was not saved: '+(e.message||e))}};
 }
+function requestedRowCount(){
+ const raw=window.prompt('How many blank rows do you want? Enter 1 to 20.','10');
+ if(raw===null)return 0;
+ const count=Number(raw);
+ if(!Number.isInteger(count)||count<1||count>20){alert('Please enter a whole number from 1 to 20.');return 0}
+ return count;
+}
 function addRowTools(){
- [['salesRows','sales'],['purchaseRows','purchase'],['stockRows','stock'],['paymentRows','payments']].forEach(([id,kind])=>{ensureActionColumn(id);addTableButton(id,'+ Add Row',()=>addSimpleDraft(id,kind))});
- ensureActionColumn('chequeRows');addTableButton('chequeRows','+ Add Row',addChequeDraft);
+ [['salesRows','sales'],['purchaseRows','purchase'],['stockRows','stock'],['paymentRows','payments']].forEach(([id,kind])=>{ensureActionColumn(id);addTableButton(id,'+ Add Rows',()=>{const count=requestedRowCount();for(let i=0;i<count;i++)addSimpleDraft(id,kind)})});
+ ensureActionColumn('chequeRows');addTableButton('chequeRows','+ Add Rows',()=>{const count=requestedRowCount();for(let i=0;i<count;i++)addChequeDraft()});
  addTableButton('tariffListRows','+ Add Row',()=> $('showTariffForm')?.click());
- addTableButton('tariffEntryRows','+ Add Tariff Row',()=>addTariffEntryRow());
-
+ addTableButton('tariffEntryRows','+ Add Tariff Rows',()=>{const count=requestedRowCount();for(let i=0;i<count;i++)addTariffEntryRow()});
 }
 const oldAddRowsLoad=loadAll;loadAll=async function(){await oldAddRowsLoad();addRowTools()};
 const oldRenderRows=render;render=function(){oldRenderRows();addRowTools()};
