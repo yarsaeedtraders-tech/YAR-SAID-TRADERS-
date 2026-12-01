@@ -216,7 +216,7 @@ renderLedger=function(type,id){
  host.querySelectorAll('[data-view-tariff]').forEach(b=>b.onclick=()=>{showPage('tariff');showTariffSheet(b.dataset.viewTariff)});
  host.querySelectorAll('[data-del-ledger-tariff]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this complete tariff sheet and its linked stock/account entries?'))return;try{await deleteTariffSheet(b.dataset.delLedgerTariff);await loadAll()}catch(e){alert('Could not delete tariff: '+e.message)}});
  host.querySelectorAll('[data-del-return-cheque]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this returned/bounced cheque row? Its linked payment, if any, will also be removed.'))return;try{await deleteChequeRecord(b.dataset.delReturnCheque);await loadAll()}catch(e){alert('Could not delete cheque: '+e.message)}});
- host.querySelector('#addLedgerRow').onclick=()=>addLedgerDraft(host);
+ host.querySelector('#addLedgerRow').onclick=()=>window.addLedgerDraft(host);
  host.querySelector('#closeLedgerFullScreen').onclick=()=>closeLedgerFullScreen();
  host.querySelector('#saveOpeningBalance').onclick=async()=>{try{const amountRaw=host.querySelector('#openingBalanceAmount').value,amount=Number(amountRaw||0),side=host.querySelector('#openingBalanceSide').value;if(amountRaw.trim()!==''&&(!Number.isFinite(amount)||amount<0))throw Error('Enter a valid opening balance amount.');const result=await db.from('parties').update({opening_balance:amount,opening_balance_side:side}).eq('id',party.id).eq('user_id',user.id);if(result.error)throw result.error;await loadAll();openLedgerFullScreen(type,id);alert('Opening Balance saved successfully.')}catch(e){alert('Opening Balance could not be saved: '+(e.message||e))}};
  host.querySelectorAll('[data-save-bill]').forEach(b=>b.onclick=async()=>{try{const sid=b.dataset.saveBill,desc=$('n_'+sid).value.trim(),company=$('c_'+sid).value.trim(),item=await getItem(desc,company),payload={item_id:item.id,item_description:desc,company_name:company,quantity:Number($('q_'+sid).value),weight_kg:Number($('w_'+sid).value||0),rate:Number($('r_'+sid).value)};payload[isC?'sale_date':'purchase_date']=$('d_'+sid).value;if(!desc||payload.quantity<=0||payload.rate<0)throw Error('Enter a valid description, quantity and rate.');const r=await db.from(isC?'sales':'purchases').update(payload).eq('id',sid).eq('user_id',user.id);if(r.error)throw r.error;await loadAll()}catch(e){alert(e.message)}});
@@ -307,6 +307,7 @@ function addLedgerDraft(host){
   }catch(e){button.disabled=false;alert('Row was not saved: '+(e.message||e))}
  };
 }
+window.addLedgerDraft=addLedgerDraft;
 function addPartyListRow(type){
  const host=$(type==='customer'?'customerList':'supplierList');if(!host||host.querySelector('[data-party-draft]'))return;
  const row=document.createElement('div');row.dataset.partyDraft='1';row.className='toolbar';row.style.margin='8px 0';
