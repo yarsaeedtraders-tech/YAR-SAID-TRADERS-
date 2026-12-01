@@ -5,7 +5,7 @@
 Reviewed the app's Supabase client setup and the connected Supabase project `ivkweflmbicfhfwtwsea` (YAR SAID TRADERS NEW).
 
 - The browser app uses a Supabase **publishable** key. This key is expected to be public; it is not a service-role secret.
-- Row Level Security is enabled on all 10 public business tables.
+- Row Level Security is enabled on all 10 public tables, including `profiles`.
 - Business-table policies scope reads and writes to the signed-in user's `user_id = auth.uid()`.
 - The `profiles` table has own-row policies. A database trigger forces newly created profiles to `role = 'viewer'` and `status = 'pending'`, and rejects user-session changes to either field.
 - The project currently has one profile with `role = 'owner'` and `status = 'approved'`.
