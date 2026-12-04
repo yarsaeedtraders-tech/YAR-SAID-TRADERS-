@@ -1,0 +1,36 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - chatgpt/native-apps-android-windows-2026-12-02
+    paths:
+      - 'package.json'
+      - 'desktop/**'
+      - '.github/workflows/build-windows-app.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build Windows installer
+        run: npm run desktop:build
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: YAR-SAID-TRADERS-Windows-Installer
+          path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30

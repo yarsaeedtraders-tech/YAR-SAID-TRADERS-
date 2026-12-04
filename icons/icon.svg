@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="96" fill="#142744"/>
+<rect x="22" y="22" width="468" height="468" rx="78" fill="none" stroke="#d7b56d" stroke-width="16"/>
+<path d="M116 150h280v44H116zm0 84h280v44H116zm0 84h180v44H116z" fill="#fff"/>
+<path d="M330 318l38 38 72-88" fill="none" stroke="#d7b56d" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="256" y="125" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="bold" fill="#d7b56d">YST</text>
+</svg>
